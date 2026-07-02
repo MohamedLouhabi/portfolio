@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mohamed | Full-Stack & AI Engineer</title>
+<meta name="description" content="Mohamed, freelance full-stack & AI engineer. A cinematic 3D portfolio." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --ink:#F7F4EE;
+  --navy:#FFFFFF;
+  --panel:rgba(255,255,255,.62);
+  --line:rgba(38,43,56,.10);
+  --steel:#7A8090;
+  --paper:#262B38;
+  --cyan:#5B6CFF;
+  --brass:#FF9E76;
+  --display:'Unbounded',sans-serif;
+  --body:'Inter',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:auto}
+body{
+  background:var(--ink);
+  color:var(--paper);
+  font-family:var(--body);
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--cyan);color:var(--ink)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:2px}
+
+/* ---------- scroll track (drives the camera) ---------- */
+#track{height:640vh;position:relative;z-index:0}
+
+/* ---------- fixed stage ---------- */
+#stage{position:fixed;inset:0;z-index:1}
+#stage canvas{display:block;width:100%;height:100%}
+
+/* ---------- loader ---------- */
+#loader{
+  position:fixed;inset:0;z-index:100;background:var(--ink);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
+  transition:opacity .9s var(--ease),visibility .9s;
+}
+#loader.done{opacity:0;visibility:hidden}
+.loader-mark{font-family:var(--mono);font-size:12px;letter-spacing:.4em;color:var(--steel)}
+.loader-aperture{width:74px;height:74px;border:1px solid var(--line);border-radius:50%;position:relative;display:grid;place-items:center}
+.loader-aperture::before{content:'';position:absolute;inset:-1px;border-radius:50%;border:1px solid transparent;border-top-color:var(--cyan);animation:spin 1.1s linear infinite}
+.loader-pct{font-family:var(--mono);font-size:13px;color:var(--cyan)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- viewfinder HUD ---------- */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;transition:opacity .6s}
+.hud-corner{position:absolute;width:26px;height:26px;border-color:rgba(38,43,56,.22);border-style:solid;border-width:0}
+.hud-corner.tl{top:22px;left:22px;border-top-width:1px;border-left-width:1px}
+.hud-corner.tr{top:22px;right:22px;border-top-width:1px;border-right-width:1px}
+.hud-corner.bl{bottom:22px;left:22px;border-bottom-width:1px;border-left-width:1px}
+.hud-corner.br{bottom:22px;right:22px;border-bottom-width:1px;border-right-width:1px}
+#hud-readout{
+  position:absolute;left:40px;bottom:40px;font-family:var(--mono);
+  font-size:11px;line-height:1.9;color:var(--steel);letter-spacing:.12em;
+}
+#hud-readout .rec{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brass);margin-right:8px;animation:blink 1.6s steps(1) infinite;vertical-align:1px}
+@keyframes blink{50%{opacity:.15}}
+#hud-readout .val{color:var(--paper)}
+#hud-shot{
+  position:absolute;right:40px;bottom:40px;text-align:right;font-family:var(--mono);
+  font-size:11px;letter-spacing:.18em;color:var(--steel);
+}
+#hud-shot .big{display:block;font-family:var(--display);font-weight:700;font-size:20px;color:var(--paper);letter-spacing:.08em;margin-top:6px}
+#hud-progress{position:absolute;right:40px;top:50%;transform:translateY(-50%);width:1px;height:180px;background:var(--line)}
+#hud-progress i{position:absolute;left:-1.5px;top:0;width:4px;height:26px;background:var(--cyan);border-radius:2px;transition:top .1s linear}
+
+/* ---------- top bar ---------- */
+#topbar{
+  position:fixed;top:0;left:0;right:0;z-index:20;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:26px 40px;mix-blend-mode:normal;
+}
+.wordmark{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.22em;color:var(--paper);text-decoration:none}
+.wordmark span{color:var(--cyan)}
+#menu{display:flex;gap:6px}
+#menu button{
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--steel);
+  background:none;border:1px solid transparent;border-radius:999px;padding:9px 16px;cursor:pointer;
+  transition:color .3s,border-color .3s;pointer-events:auto;
+}
+#menu button:hover,#menu button.active{color:var(--paper);border-color:var(--line)}
+#menu button.active{color:var(--cyan)}
+
+/* ---------- sections ---------- */
+.shot{
+  position:fixed;inset:0;z-index:5;display:flex;align-items:center;
+  padding:0 6vw;opacity:0;visibility:hidden;pointer-events:none;
+}
+.shot.on{visibility:visible}
+.shot .inner{width:100%;pointer-events:auto}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--cyan);margin-bottom:18px}
+h1,h2{font-family:var(--display);font-weight:700;letter-spacing:-.01em}
+h1{font-size:clamp(38px,6.4vw,96px);line-height:1.02;font-weight:800}
+h2{font-size:clamp(28px,3.6vw,52px);line-height:1.08;margin-bottom:22px}
+.lede{font-size:clamp(15px,1.25vw,18px);line-height:1.75;color:var(--steel);max-width:52ch}
+.lede strong{color:var(--paper);font-weight:500}
+
+/* hero */
+#shot-hero .inner{max-width:min(820px,60vw)}
+#shot-hero h1 .thin{display:block;font-weight:500;font-size:.42em;letter-spacing:.14em;color:var(--steel);margin-bottom:14px}
+#shot-hero h1 em{font-style:normal;color:var(--cyan)}
+.hero-meta{display:flex;gap:34px;margin-top:34px;font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;color:var(--steel)}
+.hero-meta b{color:var(--paper);font-weight:500}
+.scroll-cue{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);font-family:var(--mono);font-size:10px;letter-spacing:.34em;color:var(--steel)}
+.scroll-cue::after{content:'';display:block;width:1px;height:34px;background:linear-gradient(var(--cyan),transparent);margin:10px auto 0;animation:drip 1.8s var(--ease) infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}55%{transform:scaleY(1);transform-origin:top}56%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* glass panel */
+.panel{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:clamp(26px,3vw,44px);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  box-shadow:0 24px 60px rgba(38,43,56,.10);
+  max-width:560px;
+  transform:translateY(24px);
+  transition:transform .9s var(--ease);
+}
+.shot.on .panel{transform:translateY(0)}
+.right .inner{display:flex;justify-content:flex-end}
+.left .inner{display:flex;justify-content:flex-start}
+
+/* skills */
+.skill-rows{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.skill{display:grid;grid-template-columns:110px 1fr 44px;gap:16px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.skill:last-child{border-bottom:none}
+.skill .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--steel)}
+.skill .n{font-size:14.5px;color:var(--paper)}
+.skill .bar{grid-column:1/-1;height:2px;background:rgba(38,43,56,.08);border-radius:2px;overflow:hidden;margin-top:-4px}
+.skill .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),rgba(91,108,255,.25));transition:width 1.4s var(--ease) .25s}
+.shot.on .skill .bar i{width:var(--w)}
+.skill .pct{font-family:var(--mono);font-size:11px;color:var(--cyan);text-align:right}
+
+/* projects */
+#shot-projects .inner{display:block;max-width:min(760px,58vw)}
+.proj-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:24px;max-height:56vh;overflow:auto;padding-right:6px}
+.proj{
+  border:1px solid var(--line);border-radius:16px;padding:24px;
+  background:rgba(255,255,255,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  transition:transform .5s var(--ease),border-color .5s;cursor:pointer;text-decoration:none;color:inherit;display:block;
+}
+.proj:hover{transform:translateY(-6px);border-color:rgba(91,108,255,.5)}
+.proj .tag{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--brass)}
+.proj h3{font-family:var(--display);font-weight:500;font-size:17px;margin:12px 0 10px;color:var(--paper)}
+.proj p{font-size:13px;line-height:1.65;color:var(--steel)}
+.proj .stack{margin-top:16px;font-family:var(--mono);font-size:10.5px;color:var(--cyan);letter-spacing:.06em}
+
+/* contact */
+#shot-contact .inner{display:flex;justify-content:flex-start;text-align:left}
+#shot-contact .panel{max-width:640px}
+.mail{
+  display:inline-block;margin:8px 0 26px;font-family:var(--display);font-weight:500;
+  font-size:clamp(17px,2.1vw,26px);color:var(--paper);text-decoration:none;
+  border-bottom:1px solid rgba(91,108,255,.45);padding-bottom:6px;transition:color .3s,border-color .3s;
+}
+.mail:hover{color:var(--cyan);border-color:var(--cyan)}
+.socials{display:flex;gap:10px;justify-content:flex-start;flex-wrap:wrap}
+.socials a{
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--steel);text-decoration:none;
+  border:1px solid var(--line);border-radius:999px;padding:10px 18px;transition:all .3s var(--ease);
+}
+.socials a:hover{color:var(--ink);background:var(--cyan);border-color:var(--cyan);transform:translateY(-2px)}
+.fin{margin-top:30px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--steel)}
+
+/* cursor */
+#cursor{position:fixed;z-index:60;top:0;left:0;pointer-events:none;mix-blend-mode:difference}
+#cursor .dot{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff;transform:translate(-50%,-50%)}
+#cursor .ring{position:absolute;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.7);transform:translate(-50%,-50%);transition:width .25s,height .25s}
+#cursor.hot .ring{width:56px;height:56px}
+
+/* speech bubble */
+#bubble{
+  position:fixed;z-index:6;pointer-events:none;opacity:0;
+  transform:translate(-50%,-115%);
+  background:#fff;border:1px solid var(--line);border-radius:16px;border-bottom-right-radius:4px;
+  padding:12px 16px;max-width:240px;
+  font-size:13.5px;line-height:1.5;color:var(--paper);
+  box-shadow:0 14px 34px rgba(38,43,56,.14);
+  transition:opacity .45s;
+}
+#bubble.secret{border-color:rgba(91,108,255,.55);box-shadow:0 14px 40px rgba(91,108,255,.25)}
+
+/* ---------- responsive ---------- */
+@media (max-width:900px){
+  .proj-grid{grid-template-columns:1fr 1fr}
+  #hud-progress{display:none}
+}
+@media (max-width:900px){
+  #shot-hero .inner,#shot-projects .inner{max-width:none}
+}
+@media (max-width:680px){
+  #bubble{max-width:180px;font-size:12px;padding:9px 12px}
+  #topbar{padding:14px 16px;flex-wrap:wrap;row-gap:4px}
+  #menu{flex-wrap:wrap;justify-content:flex-end}
+  #menu button{padding:7px 9px;font-size:9.5px;letter-spacing:.1em}
+  .panel,.proj{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .shot{padding:0 20px;align-items:flex-end;padding-bottom:96px;padding-top:100px}
+  #shot-hero{align-items:center;padding-bottom:0}
+  .panel{max-width:none;width:100%;max-height:calc(100vh - 208px);overflow:auto}
+  h2{font-size:24px}
+  .lede{font-size:14px}
+  .skill{grid-template-columns:74px 1fr 30px;gap:8px;padding:9px 0}
+  .skill .k{font-size:9px}
+  .skill .n{font-size:12px}
+  .mail{font-size:14px;word-break:break-all}
+  .proj-grid{grid-template-columns:1fr;max-height:46vh;overflow:auto;padding-right:4px}
+  #hud-readout{left:20px;bottom:20px;font-size:10px}
+  #hud-shot{right:20px;bottom:20px}
+  .hud-corner{display:none}
+  #cursor{display:none}
+  .hero-meta{flex-direction:column;gap:8px}
+}
+@media (prefers-reduced-motion:reduce){
+  .scroll-cue::after,#hud-readout .rec{animation:none}
+  .panel,.proj{transition:none}
+}
+</style>
+</head>
+<body>
+
+<!-- loader -->
+<div id="loader" role="status" aria-label="Loading">
+  <div class="loader-aperture"><span class="loader-pct" id="loadPct">0%</span></div>
+  <div class="loader-mark">MOHAMED &middot; DIGITAL ATELIER &middot; THE SUNLIT STUDIO</div>
+</div>
+
+<!-- 3D stage -->
+<div id="stage" aria-hidden="true"></div>
+
+<!-- viewfinder HUD -->
+<div id="hud" aria-hidden="true">
+  <i class="hud-corner tl"></i><i class="hud-corner tr"></i>
+  <i class="hud-corner bl"></i><i class="hud-corner br"></i>
+  <div id="hud-readout">
+    <div><span class="rec"></span>REC &nbsp; <span class="val" id="roFocal">35MM</span> &nbsp; f/1.8</div>
+    <div>CAM &nbsp; <span class="val" id="roPos">ORBIT-A</span> &nbsp;&middot;&nbsp; <span class="val" id="roPct">000%</span></div>
+  </div>
+  <div id="hud-shot">
+    <span id="shotIdx">SHOT 00 / 04</span>
+    <span class="big" id="shotName">OPENING</span>
+  </div>
+  <div id="hud-progress"><i id="progDot"></i></div>
+</div>
+
+<!-- top bar -->
+<header id="topbar">
+  <a class="wordmark" href="#" data-goto="0">MOHAMED<span>.</span></a>
+  <nav id="menu" aria-label="Sections">
+    <button data-goto="1">ABOUT</button>
+    <button data-goto="2">SKILLS</button>
+    <button data-goto="3">PROJECTS</button>
+    <button data-goto="4">CONTACT</button>
+  </nav>
+</header>
+
+<!-- SHOT 00 — HERO -->
+<section class="shot" id="shot-hero" data-shot="0" data-name="OPENING">
+  <div class="inner">
+    <h1>
+      <span class="thin">FULL-STACK &amp; AI ENGINEER</span>
+      Building <em>intelligent</em><br/>digital experiences.
+    </h1>
+    <div class="hero-meta">
+      <div>BASED IN <b>MOROCCO</b></div>
+      <div>M.SC. SOFTWARE ENGINEERING <b>&middot; IBN ZOHR</b></div>
+      <div>STATUS <b>AVAILABLE FOR WORK</b></div>
+    </div>
+  </div>
+  <div class="scroll-cue">SCROLL &middot; I&rsquo;LL WALK YOU THROUGH</div>
+</section>
+
+<!-- SHOT 01 — ABOUT -->
+<section class="shot left" id="shot-about" data-shot="1" data-name="ABOUT">
+  <div class="inner">
+    <div class="panel">
+      <div class="eyebrow">SHOT 01 &middot; ABOUT</div>
+      <h2>Engineer by training, builder by instinct.</h2>
+      <p class="lede">
+        I&rsquo;m Mohamed, a freelance <strong>full-stack &amp; AI engineer</strong> from Morocco,
+        currently completing an M.Sc. in Software Engineering at Universit&eacute; Ibn Zohr.
+        I ship for real clients every week: <strong>web platforms, AI-powered tools, and interactive
+        3D experiences</strong>, from WordPress builds and React apps to Roblox games played by thousands.
+        I care about the last 10%: the lighting, the easing curve, the detail nobody asked for but everyone feels.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- SHOT 02 — SKILLS -->
+<section class="shot left" id="shot-skills" data-shot="2" data-name="SKILLS">
+  <div class="inner">
+    <div class="panel">
+      <div class="eyebrow">SHOT 02 &middot; SKILLS</div>
+      <h2>The toolkit.</h2>
+      <div class="skill-rows">
+        <div class="skill" style="--w:92%"><span class="k">FRONTEND</span><span class="n">React &middot; Next.js &middot; Three.js &middot; GSAP</span><span class="pct">92</span><span class="bar"><i></i></span></div>
+        <div class="skill" style="--w:88%"><span class="k">BACKEND</span><span class="n">Node.js &middot; FastAPI &middot; PostgreSQL &middot; Prisma</span><span class="pct">88</span><span class="bar"><i></i></span></div>
+        <div class="skill" style="--w:84%"><span class="k">AI / ML</span><span class="n">Python &middot; scikit-learn &middot; LangChain &middot; CNNs</span><span class="pct">84</span><span class="bar"><i></i></span></div>
+        <div class="skill" style="--w:80%"><span class="k">DEVOPS</span><span class="n">Docker &middot; Kubernetes &middot; Jenkins &middot; CI/CD</span><span class="pct">80</span><span class="bar"><i></i></span></div>
+        <div class="skill" style="--w:90%"><span class="k">GAME DEV</span><span class="n">Roblox &middot; Luau &middot; Gameplay systems</span><span class="pct">90</span><span class="bar"><i></i></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SHOT 03 — PROJECTS -->
+<section class="shot" id="shot-projects" data-shot="3" data-name="PROJECTS">
+  <div class="inner">
+    <div class="eyebrow">SHOT 03 &middot; SELECTED WORK</div>
+    <h2>Projects that shipped.</h2>
+    <div class="proj-grid">
+      <a class="proj" href="#" tabindex="0">
+        <span class="tag">AI &middot; HACKATHON</span>
+        <h3>SAWTAK</h3>
+        <p>A Darija voice assistant built for the RamadanIA hackathon: speech in Moroccan Arabic, answers that actually help.</p>
+        <div class="stack">Python &middot; STT/TTS &middot; LLM</div>
+      </a>
+      <a class="proj" href="#" tabindex="0">
+        <span class="tag">FULL-STACK &middot; SAAS</span>
+        <h3>FreelancerHub</h3>
+        <p>A marketplace platform with AI-assisted matching between clients and freelancers.</p>
+        <div class="stack">Next.js &middot; PostgreSQL &middot; LangChain</div>
+      </a>
+      <a class="proj" href="#" tabindex="0">
+        <span class="tag">AI &middot; IOT</span>
+        <h3>AquaSmart</h3>
+        <p>ML-driven irrigation dashboard for the Souss-Massa region: sensors in, water savings out.</p>
+        <div class="stack">FastAPI &middot; scikit-learn</div>
+      </a>
+      <a class="proj" href="#" tabindex="0">
+        <span class="tag">GAMES &middot; LIVE OPS</span>
+        <h3>Roblox Titles</h3>
+        <p>Simulators, survival and racing games with gacha, ranked ELO and battle-pass systems built for retention.</p>
+        <div class="stack">Luau &middot; DataStores</div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- SHOT 04 — CONTACT -->
+<section class="shot" id="shot-contact" data-shot="4" data-name="CONTACT">
+  <div class="inner">
+    <div class="panel">
+      <div class="eyebrow">SHOT 04 &middot; CONTACT</div>
+      <h2>Let&rsquo;s build something memorable.</h2>
+      <a class="mail" href="mailto:mohamed.louhabi.work@gmail.com">mohamed.louhabi.work@gmail.com</a>
+      <div class="socials">
+        <a href="#" target="_blank" rel="noopener">GITHUB</a>
+        <a href="#" target="_blank" rel="noopener">LINKEDIN</a>
+        <a href="#" target="_blank" rel="noopener">UPWORK</a>
+      </div>
+      <div class="fin">CUT. THAT&rsquo;S A WRAP &middot; &copy; 2026 MOHAMED</div>
+    </div>
+  </div>
+</section>
+
+<!-- speech bubble -->
+<div id="bubble" aria-hidden="true"></div>
+
+<!-- custom cursor -->
+<div id="cursor"><i class="ring"></i><i class="dot"></i></div>
+
+<!-- scroll track -->
+<div id="track"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+/* =========================================================
+   MOHAMED — DIGITAL ATELIER
+   Cinematic scroll-driven camera rig around a real,
+   fully animated 3D guide (idle / walk / talk / secret).
+   ========================================================= */
+
+const ASSETS = {
+  environment: [
+    'https://d8j0ntlcm91z4.cloudfront.net/user_3FwuxqAJd40OwMMIXztrxmBT1yK/hf_20260702_152247_6920f812-cc7f-4ee6-820f-ec59929c9d14.png',
+    'assets/environment.png'
+  ]
+};
+/* try each source in order; call onFail only if all fail */
+function tryLoad(loader, sources, onOK, onFail){
+  const next = i => {
+    if(i >= sources.length){ onFail && onFail(); return; }
+    loader.load(sources[i], onOK, undefined, ()=>next(i+1));
+  };
+  next(0);
+}
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isMobile = window.matchMedia('(max-width: 680px)').matches;
+
+/* ---------- renderer / scene ---------- */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xF7F4EE);
+scene.fog = new THREE.FogExp2(0xF7F4EE, 0.030);
+
+const camera = new THREE.PerspectiveCamera(38, innerWidth/innerHeight, .1, 100);
+/* portrait phones get a wider lens so the guide stays in frame */
+function updateLens(){
+  camera.aspect = innerWidth/innerHeight;
+  camera.fov = camera.aspect < .8 ? 52 : 38;
+  camera.updateProjectionMatrix();
+}
+updateLens();
+
+/* ---------- loading manager drives the loader UI ---------- */
+const loadPct = document.getElementById('loadPct');
+const manager = new THREE.LoadingManager();
+manager.onProgress = (u, l, t) => loadPct.textContent = Math.round(l/t*100) + '%';
+function bootDone(){
+  loadPct.textContent = '100%';
+  setTimeout(()=>document.getElementById('loader').classList.add('done'), 350);
+}
+manager.onLoad = bootDone;
+const texLoader = new THREE.TextureLoader(manager);
+
+/* ---------- lights ---------- */
+scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+const key = new THREE.SpotLight(0xfff2dd, 1.35, 30, Math.PI/5.5, .45, 1.2);
+key.position.set(0, 8.5, 2.5); scene.add(key);
+const rim = new THREE.PointLight(0x5B6CFF, 0.55, 18);
+rim.position.set(-3, 2.2, -3.2); scene.add(rim);
+const warm = new THREE.PointLight(0xFF9E76, 0.45, 14);
+warm.position.set(3.4, 1.4, 2.8); scene.add(warm);
+const fill = new THREE.DirectionalLight(0xffffff, 0.55);
+fill.position.set(2, 3, 6); scene.add(fill);
+
+/* ---------- environment backdrop ---------- */
+const envGeo = new THREE.PlaneGeometry(52, 22.3);
+const envMat = new THREE.MeshBasicMaterial({ color:0xEFEADF, transparent:true, opacity:.95, depthWrite:false });
+const env = new THREE.Mesh(envGeo, envMat);
+env.position.set(0, 6.2, -16); scene.add(env);
+tryLoad(texLoader, ASSETS.environment, t=>{
+  t.encoding = THREE.sRGBEncoding;
+  envMat.map = t; envMat.color.set(0xffffff); envMat.needsUpdate = true;
+}, ()=>{ /* graceful: plain gradient plane remains */ });
+
+/* ---------- floor: polar grid + soft disc ---------- */
+const grid = new THREE.PolarGridHelper(26, 20, 22, 64, 0xDCD6C8, 0xE7E2D6);
+grid.material.transparent = true; grid.material.opacity = .5;
+scene.add(grid);
+const discTex = (()=>{
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  const rg = g.createRadialGradient(256,256,10,256,256,256);
+  rg.addColorStop(0,'rgba(255,255,255,.95)'); rg.addColorStop(.55,'rgba(247,244,238,.85)'); rg.addColorStop(1,'rgba(247,244,238,0)');
+  g.fillStyle = rg; g.fillRect(0,0,512,512);
+  return new THREE.CanvasTexture(c);
+})();
+const disc = new THREE.Mesh(
+  new THREE.PlaneGeometry(34,34),
+  new THREE.MeshBasicMaterial({ map:discTex, transparent:true, depthWrite:false })
+);
+disc.rotation.x = -Math.PI/2; disc.position.y = .01; scene.add(disc);
+
+/* ---------- sunbeam pool where the guide walks ---------- */
+const cone = new THREE.Mesh(
+  new THREE.ConeGeometry(2.3, 7.6, 48, 1, true),
+  new THREE.MeshBasicMaterial({ color:0xFFE3B8, transparent:true, opacity:.16, blending:THREE.NormalBlending, side:THREE.DoubleSide, depthWrite:false })
+);
+cone.position.set(1.55, 3.9, 0); scene.add(cone);
+
+/* =========================================================
+   THE GUIDE — a real rigged 3D character with four moods:
+   idle (breathing), walk (between shots), talk (each stop),
+   and "telling a secret" (leans in, whispers the truth).
+   ========================================================= */
+const FIG_H = 1.8;
+const SECRET_LINE = "Psst… come closer 🤫 I'll tell you a secret: I'm the BEST developer you'll ever meet. But shhh, let the work do the talking.";
+
+const character = new THREE.Group();
+character.position.set(1.55, 0, .2);
+scene.add(character);
+
+let mixer = null, currentAction = '', charReady = false;
+const actions = {}, pendingClips = {}, fadeMats = [];
+
+const gltfLoader = new THREE.GLTFLoader(manager);
+
+/* Mixamo clips carry root motion on the hips — freeze X/Z so every
+   animation happens in place and crossfades never pop sideways. */
+function makeInPlace(clip){
+  for(const tr of clip.tracks){
+    if(!tr.name.endsWith('.position')) continue;
+    const v = tr.values, x0 = v[0], z0 = v[2];
+    for(let i = 3; i < v.length; i += 3){ v[i] = x0; v[i+2] = z0; }
+  }
+  return clip;
+}
+
+function registerClip(name, clip, once){
+  makeInPlace(clip);
+  if(!mixer){ pendingClips[name] = { clip, once }; return; }
+  const a = mixer.clipAction(clip);
+  if(once){ a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+  actions[name] = a;
+}
+
+/* world-space bounds of the posed skinned mesh (bind-pose boxes lie) */
+function skinnedBounds(model){
+  const box = new THREE.Box3(), v = new THREE.Vector3();
+  model.updateMatrixWorld(true);
+  model.traverse(o => {
+    if(o.isSkinnedMesh){
+      const pos = o.geometry.attributes.position;
+      const step = Math.max(1, Math.floor(pos.count / 1500));
+      for(let i = 0; i < pos.count; i += step){
+        o.boneTransform(i, v);
+        v.applyMatrix4(o.matrixWorld);
+        box.expandByPoint(v);
+      }
+    }
+  });
+  return box;
+}
+
+gltfLoader.load('assets/idle_opt.glb', gltf => {
+  const model = gltf.scene;
+
+  mixer = new THREE.AnimationMixer(model);
+  registerClip('idle', gltf.animations[0]);
+  for(const k in pendingClips) registerClip(k, pendingClips[k].clip, pendingClips[k].once);
+  actions.idle.play(); currentAction = 'idle';
+  mixer.update(0); // pose the skeleton so we can measure the real silhouette
+
+  const box = skinnedBounds(model);
+  const s = FIG_H / (box.max.y - box.min.y);
+  model.scale.setScalar(s);
+  model.position.set(
+    -((box.min.x + box.max.x) / 2) * s,
+    -box.min.y * s,
+    -((box.min.z + box.max.z) / 2) * s
+  );
+
+  model.traverse(o => {
+    if(o.isMesh){
+      o.frustumCulled = false;
+      if(o.material){ o.material.transparent = true; o.material.opacity = 0; fadeMats.push(o.material); }
+    }
+  });
+  character.add(model);
+  charReady = true;
+});
+/* the full wardrobe: name → file, `once` = plays through then holds its last frame */
+const ANIM_FILES = {
+  walk:       ['walking',    false],
+  talk:       ['talking',    false],
+  secret:     ['secret',     true ],
+  wave:       ['waving',     false],
+  point:      ['pointing',   true ],
+  bow:        ['bow',        true ],
+  victory:    ['victory',    false],
+  fall:       ['fall',       false],
+  land:       ['land',       true ],
+  lookaround: ['lookaround', false]
+};
+for(const name in ANIM_FILES)
+  gltfLoader.load(`assets/${ANIM_FILES[name][0]}_anim.glb`,
+    g => registerClip(name, g.animations[0], ANIM_FILES[name][1]));
+
+let lastSwitch = -1;
+function setAction(name, fade, force){
+  if(!charReady || !actions[name] || currentAction === name) return;
+  if(!force && nowT - lastSwitch < .3) return; // no fade thrash
+  lastSwitch = nowT;
+  const prev = actions[currentAction];
+  if(prev) prev.fadeOut(fade);
+  actions[name].reset().fadeIn(fade).play();
+  currentAction = name;
+}
+
+/* ---- gesture system: one-shot performances layered over walk/idle ---- */
+let secretPending = -1, secretSaid = false, nowT = 0;
+let velS = 0, movingState = false, pendingGreet = false;
+let override = null, afterOverride = null; // {name, until, bubble}
+let introPhase = 'wait', introT0 = 0;      // wait → fall → done
+let lastInteraction = 0;
+
+function playOnce(name, bubbleText, follow, cycles){
+  if(!charReady || !actions[name]) return false;
+  override = {
+    name,
+    until: nowT + actions[name].getClip().duration * (cycles || 1) - .25,
+    bubble: bubbleText || null
+  };
+  afterOverride = follow || null;
+  setAction(name, .35, true);
+  return true;
+}
+
+/* click the guide → he leans in, whispers the secret, then takes a bow */
+function tellSecret(){
+  secretPending = -1;
+  playOnce('secret', SECRET_LINE, () => playOnce('bow', "Thanks for stopping by, that's a wrap 🎬"));
+}
+const hitProxy = new THREE.Mesh(
+  new THREE.CylinderGeometry(.55, .55, FIG_H, 8),
+  new THREE.MeshBasicMaterial({ visible:false })
+);
+hitProxy.position.y = FIG_H / 2;
+character.add(hitProxy);
+const raycaster = new THREE.Raycaster(), clickNDC = new THREE.Vector2();
+addEventListener('pointerdown', e => {
+  if(!charReady) return;
+  clickNDC.set(e.clientX/innerWidth*2 - 1, -(e.clientY/innerHeight)*2 + 1);
+  raycaster.setFromCamera(clickNDC, camera);
+  if(raycaster.intersectObject(hitProxy, false).length) tellSecret();
+});
+
+/* he cheers when you check out his work */
+document.querySelectorAll('.proj').forEach(el =>
+  el.addEventListener('click', e => {
+    if(el.getAttribute('href') === '#') e.preventDefault(); // placeholder links must not jump to top
+    playOnce('victory', "That one shipped! 🚀", null, 2);
+  }));
+
+/* track visitor activity — if they wander off, he looks around for them */
+['scroll','pointermove','pointerdown','keydown'].forEach(ev =>
+  addEventListener(ev, () => lastInteraction = nowT, { passive:true }));
+
+// soft contact shadow under the guide
+const shadow = new THREE.Mesh(
+  new THREE.CircleGeometry(.62, 40),
+  new THREE.MeshBasicMaterial({ color:0x8A8271, transparent:true, opacity:.18, depthWrite:false })
+);
+shadow.rotation.x = -Math.PI/2; shadow.position.y = .13; shadow.scale.y = .45; scene.add(shadow);
+
+/* ---------- dust particles ---------- */
+const P = isMobile ? 140 : 420;
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(P*3), pSeed = new Float32Array(P);
+for(let i=0;i<P;i++){
+  pPos[i*3]   = (Math.random()-.5)*22;
+  pPos[i*3+1] = Math.random()*8;
+  pPos[i*3+2] = (Math.random()-.5)*18 - 2;
+  pSeed[i] = Math.random()*Math.PI*2;
+}
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos,3));
+const points = new THREE.Points(pGeo, new THREE.PointsMaterial({
+  color:0xF2B28C, size:.034, transparent:true, opacity:.4, depthWrite:false
+}));
+scene.add(points);
+
+/* =========================================================
+   CAMERA RIG + GUIDE PATH
+   The character is the tour guide: he stands frame-right,
+   walks to a new mark between shots, and presents each panel.
+   ========================================================= */
+const SHOTS = [
+  { pos:new THREE.Vector3(-.1, 1.55, 6.9), look:new THREE.Vector3(.25, 1.15, 0), fig:new THREE.Vector3(1.55, 0, .2),  focal:'35MM', cam:'GUIDE-A', gest:'wave',  say:"Hi, I'm Mohamed 👋 Come in, let me show you around." },
+  { pos:new THREE.Vector3(-.5, 1.5, 6.2),  look:new THREE.Vector3(.1, 1.2, 0),   fig:new THREE.Vector3(1.75, 0, -.4), focal:'50MM', cam:'GUIDE-B', gest:'talk',  say:"First, a little about me." },
+  { pos:new THREE.Vector3(.3, 1.9, 6.7),   look:new THREE.Vector3(.15, 1.1, 0),  fig:new THREE.Vector3(1.45, 0, .45), focal:'35MM', cam:'GUIDE-C', gest:'point', say:"These are the tools I work with every day." },
+  { pos:new THREE.Vector3(-.2, 2.2, 7.7),  look:new THREE.Vector3(0, 1.0, 0),    fig:new THREE.Vector3(1.95, 0, -.2), focal:'24MM', cam:'GUIDE-D', gest:'point', say:"And here's what I've built with them →" },
+  { pos:new THREE.Vector3(.2, 1.3, 5.5),   look:new THREE.Vector3(.35, 1.25, 0), fig:new THREE.Vector3(1.3, 0, .6),   focal:'85MM', cam:'GUIDE-E', gest:'talk',  say:"Liked what you saw? Let's talk!" }
+];
+const N = SHOTS.length;
+const easeInOut = t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+
+let scrollT = 0, smoothT = 0;
+const maxScroll = () => document.getElementById('track').offsetHeight - innerHeight;
+addEventListener('scroll', ()=>{ scrollT = Math.min(1, Math.max(0, scrollY / maxScroll())); }, { passive:true });
+
+/* mouse parallax (desktop only — on touch it fights the scroll gesture) */
+let mx=0, my=0, smx=0, smy=0;
+if(!isMobile) addEventListener('pointermove', e=>{
+  mx = (e.clientX/innerWidth - .5); my = (e.clientY/innerHeight - .5);
+});
+
+/* ---------- HUD + section visibility ---------- */
+const shots = [...document.querySelectorAll('.shot')];
+const shotIdxEl = document.getElementById('shotIdx');
+const shotNameEl = document.getElementById('shotName');
+const roFocal = document.getElementById('roFocal');
+const roPos = document.getElementById('roPos');
+const roPct = document.getElementById('roPct');
+const progDot = document.getElementById('progDot');
+const bubble = document.getElementById('bubble');
+const menuBtns = [...document.querySelectorAll('[data-goto]')];
+let activeIdx = -1;
+
+function setActive(i){
+  if(i === activeIdx) return;
+  activeIdx = i;
+  shotIdxEl.textContent = `SHOT 0${i} / 0${N-1}`;
+  shotNameEl.textContent = shots[i].dataset.name;
+  roFocal.textContent = SHOTS[i].focal;
+  roPos.textContent = SHOTS[i].cam;
+  pendingGreet = true; // he greets you once he arrives at the stop
+  if(i === N-1 && !secretSaid){ secretPending = nowT + 2.4; secretSaid = true; } // then leans in…
+  menuBtns.forEach(b=>b.classList.toggle('active', +b.dataset.goto === i));
+}
+
+function sectionOpacity(i, t){
+  // each shot owns segment [i/(N-1) ± window]
+  const c = i/(N-1), w = .5/(N-1);
+  const d = Math.abs(t - c);
+  let o = 1 - Math.min(1, Math.max(0, (d - w*.35) / (w*.65)));
+  if(i===0 && t<=c) o = 1; if(i===N-1 && t>=c) o = 1;
+  return easeInOut(o);
+}
+
+/* menu navigation */
+menuBtns.forEach(b=>b.addEventListener('click', ()=>{
+  const i = +b.dataset.goto;
+  const y = (i/(N-1)) * maxScroll();
+  window.scrollTo({ top:y, behavior: reduceMotion ? 'auto' : 'smooth' });
+}));
+
+/* ---------- custom cursor ---------- */
+const cursor = document.getElementById('cursor');
+if(!isMobile){
+  let cx=0, cy=0, tx=0, ty=0;
+  addEventListener('pointermove', e=>{ tx=e.clientX; ty=e.clientY; });
+  document.querySelectorAll('a, button, .proj').forEach(el=>{
+    el.addEventListener('pointerenter', ()=>cursor.classList.add('hot'));
+    el.addEventListener('pointerleave', ()=>cursor.classList.remove('hot'));
+  });
+  (function moveCursor(){
+    cx += (tx-cx)*.2; cy += (ty-cy)*.2;
+    cursor.style.transform = `translate(${cx}px, ${cy}px)`;
+    requestAnimationFrame(moveCursor);
+  })();
+} else cursor.style.display = 'none';
+
+/* ---------- main loop ---------- */
+const clock = new THREE.Clock();
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+const A = new THREE.Vector3(), B = new THREE.Vector3();
+let lastBubble = '';
+
+function tick(){
+  const dt = Math.min(clock.getDelta(), .1);
+  const t = clock.elapsedTime;
+  nowT = t;
+  smoothT += (scrollT - smoothT) * (reduceMotion ? 1 : .06);
+  smx += (mx - smx) * .04; smy += (my - smy) * .04;
+
+  /* camera along the shot list */
+  const f = smoothT * (N-1);
+  const i = Math.min(N-2, Math.floor(f));
+  const k = easeInOut(f - i);
+  camPos.lerpVectors(SHOTS[i].pos, SHOTS[i+1].pos, k);
+  camLook.lerpVectors(SHOTS[i].look, SHOTS[i+1].look, k);
+  const portrait = camera.aspect < .8;
+  if(portrait){ camPos.z += 1.7; camPos.x *= .85; } // step back on narrow screens
+  if(!reduceMotion){
+    camPos.x += smx * .4; camPos.y += -smy * .25;
+  }
+  camera.position.copy(camPos);
+  camera.lookAt(camLook);
+
+  /* the guide walks to his next mark between shots */
+  const k0 = f - i;
+  const walk = reduceMotion ? 0 : 4 * k0 * (1 - k0); // peaks mid-transition, 0 at each stop
+  A.lerpVectors(SHOTS[i].fig, SHOTS[i+1].fig, easeInOut(k0));
+  if(portrait) A.x *= .72; // keep his marks inside the narrow frame
+  const dx = A.x - character.position.x, dz = A.z - character.position.z;
+  character.position.x = A.x; character.position.z = A.z;
+  const vel = Math.sqrt(dx*dx + dz*dz) / Math.max(dt, 1e-4);
+  velS += (vel - velS) * Math.min(1, dt * 10); // smoothed speed
+  movingState = movingState ? velS > .05 : velS > .2; // hysteresis: hard to start, easy to keep
+  const moving = !reduceMotion && movingState;
+
+  /* ---- intro: he drops onto the stage, sticks the landing, waves ---- */
+  if(introPhase === 'wait' && charReady){
+    if(reduceMotion || moving){ introPhase = 'done'; }
+    else if(actions.fall && actions.land && actions.wave){
+      introPhase = 'fall'; introT0 = nowT;
+      setAction('fall', .01, true);
+    }
+  }
+  if(introPhase === 'fall'){
+    const p = Math.min(1, (nowT - introT0) / .85);
+    character.position.y = 4.6 * (1 - p*p); // gravity-ish
+    if(moving || p >= 1){
+      character.position.y = 0;
+      introPhase = 'done';
+      if(!moving) playOnce('land', null, () => { pendingGreet = false; playOnce('wave', null, null, 4); });
+    }
+  }
+
+  /* ---- animation state machine ---- */
+  const secretActive = charReady && !!override && override.name === 'secret';
+  if(charReady && introPhase === 'done'){
+    if(override && (nowT >= override.until || moving)){
+      override = null;
+      const follow = afterOverride; afterOverride = null;
+      if(follow && !moving) follow();
+    }
+    if(secretPending > 0 && nowT >= secretPending && !moving) tellSecret();
+    if(!moving && pendingGreet && !override){
+      pendingGreet = false;
+      const g = SHOTS[activeIdx] && SHOTS[activeIdx].gest || 'talk';
+      playOnce(g, null, null, g === 'wave' ? 4 : 1);
+    }
+    if(override)                    setAction(override.name, .4, true);
+    else if(moving && actions.walk) setAction('walk', .3);
+    else                            setAction('idle', .5);
+    if(currentAction === 'walk' && actions.walk)
+      actions.walk.setEffectiveTimeScale(Math.min(1.8, Math.max(.6, velS / 1.1))); // feet match ground speed
+
+    /* visitor went quiet? he looks around for them */
+    if(!override && !moving && nowT - lastInteraction > 16){
+      lastInteraction = nowT;
+      playOnce('lookaround', "Still there? Scroll on 🙂");
+    }
+  }
+  if(charReady){
+    mixer.update(dt);
+    for(const m of fadeMats){
+      if(m.opacity < 1){ m.opacity = Math.min(1, m.opacity + dt*.9); if(m.opacity >= 1) m.transparent = false; }
+    }
+  }
+
+  /* facing: walk direction in transit, the visitor at rest, the panel when pointing */
+  let targetRot;
+  const pointing = override && override.name === 'point';
+  if(moving && (Math.abs(dx) + Math.abs(dz)) > 1e-5) targetRot = Math.atan2(dx, dz);
+  else targetRot = Math.atan2(camera.position.x - character.position.x, camera.position.z - character.position.z) - (secretActive ? 0 : pointing ? .6 : .18);
+  let dr = targetRot - character.rotation.y;
+  dr = ((dr + Math.PI) % (Math.PI*2) + Math.PI*2) % (Math.PI*2) - Math.PI;
+  character.rotation.y += dr * (moving ? .12 : secretActive ? .1 : .06);
+
+  /* grounding follows him (shadow thins out while he's airborne) */
+  shadow.position.x = character.position.x; shadow.position.z = character.position.z;
+  shadow.material.opacity = (.18 - walk * .07) * Math.max(.15, 1 - character.position.y / 4);
+  cone.position.x += (character.position.x - cone.position.x) * .04;
+  cone.position.z += (character.position.z - cone.position.z) * .04;
+
+  /* speech bubble: he talks to the visitor at every stop */
+  const msg = (override && override.bubble) ? override.bubble : (activeIdx >= 0 ? SHOTS[activeIdx].say : '');
+  if(msg !== lastBubble){ bubble.textContent = msg; lastBubble = msg; }
+  bubble.classList.toggle('secret', secretActive);
+  const bubbleReady = charReady && introPhase === 'done' && character.position.y < .05;
+  const panelCovering = isMobile && activeIdx > 0 && parseFloat(shots[activeIdx].style.opacity || 0) > .5;
+  if(panelCovering && override && override.bubble){
+    /* on phones the panel hides him — pin his important lines up top */
+    bubble.style.left = '50%';
+    bubble.style.top = '225px';
+    bubble.style.opacity = bubbleReady ? 1 : 0;
+  } else {
+    B.set(character.position.x + .15, FIG_H + .16, character.position.z).project(camera);
+    bubble.style.left = ((B.x*.5+.5)*innerWidth) + 'px';
+    bubble.style.top  = ((-B.y*.5+.5)*innerHeight) + 'px';
+    bubble.style.opacity = (bubbleReady && !panelCovering) ? Math.max(0, 1 - walk*2.2) : 0;
+  }
+
+  /* ambience */
+  const pa = pGeo.attributes.position.array;
+  for(let j=0;j<P;j++){
+    pa[j*3+1] += Math.sin(t*.5 + pSeed[j]) * .0009;
+    pa[j*3]   += Math.cos(t*.3 + pSeed[j]) * .0006;
+  }
+  pGeo.attributes.position.needsUpdate = true;
+  env.position.x = -smx * 1.2;
+
+  /* sections + HUD */
+  let best = 0, bestD = 1e9;
+  shots.forEach((el, idx)=>{
+    const o = sectionOpacity(idx, smoothT);
+    el.style.opacity = o;
+    el.classList.toggle('on', o > .12);
+    el.style.pointerEvents = o > .5 ? '' : 'none';
+    const d = Math.abs(smoothT - idx/(N-1));
+    if(d < bestD){ bestD = d; best = idx; }
+  });
+  setActive(best);
+  roPct.textContent = String(Math.round(smoothT*100)).padStart(3,'0') + '%';
+  progDot.style.top = `calc(${smoothT*100}% - ${smoothT*26}px)`;
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+tick();
+
+/* fallback: if assets stall, still dismiss the loader */
+setTimeout(()=>document.getElementById('loader').classList.add('done'), 9000);
+
+addEventListener('resize', ()=>{
+  updateLens();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
