@@ -148,17 +148,43 @@ h2{font-size:clamp(28px,3.6vw,52px);line-height:1.08;margin-bottom:22px}
 
 /* projects */
 #shot-projects .inner{display:block;max-width:min(760px,58vw)}
-.proj-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:24px;max-height:56vh;overflow:auto;padding-right:6px}
+.proj-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:24px;max-height:58vh;overflow:auto;padding-right:6px}
 .proj{
-  border:1px solid var(--line);border-radius:16px;padding:24px;
+  border:1px solid var(--line);border-radius:16px;padding:22px;
   background:rgba(255,255,255,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  transition:transform .5s var(--ease),border-color .5s;cursor:pointer;text-decoration:none;color:inherit;display:block;
+  transition:transform .5s var(--ease),border-color .5s;color:inherit;
+  display:flex;flex-direction:column;
 }
 .proj:hover{transform:translateY(-6px);border-color:rgba(91,108,255,.5)}
+.proj[data-href]{cursor:pointer}
+.proj[data-href]:hover .plink.go{color:var(--ink);background:var(--cyan);border-color:var(--cyan)}
+.proj:focus-visible{outline:1px solid var(--cyan);outline-offset:3px}
+.proj-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .proj .tag{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--brass)}
 .proj h3{font-family:var(--display);font-weight:500;font-size:17px;margin:12px 0 10px;color:var(--paper)}
 .proj p{font-size:13px;line-height:1.65;color:var(--steel)}
 .proj .stack{margin-top:16px;font-family:var(--mono);font-size:10.5px;color:var(--cyan);letter-spacing:.06em}
+
+/* status pill */
+.status{
+  font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;white-space:nowrap;
+  border:1px solid var(--line);border-radius:999px;padding:4px 9px;color:var(--steel);
+}
+.status.live{color:var(--cyan);border-color:rgba(91,108,255,.45)}
+.status.live::before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--cyan);margin-right:6px;vertical-align:1px;animation:pulse 2.2s var(--ease) infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.status.client{color:var(--brass);border-color:rgba(178,138,74,.4)}
+
+/* card links */
+.proj-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.plink{
+  font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-decoration:none;
+  color:var(--steel);border:1px solid var(--line);border-radius:999px;padding:7px 13px;
+  transition:all .3s var(--ease);
+}
+.plink:hover{color:var(--ink);background:var(--cyan);border-color:var(--cyan);transform:translateY(-2px)}
+.plink.soon{opacity:.5;pointer-events:none}
+.proj-note{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--steel)}
 
 /* contact */
 #shot-contact .inner{display:flex;justify-content:flex-start;text-align:left}
@@ -324,30 +350,100 @@ h2{font-size:clamp(28px,3.6vw,52px);line-height:1.08;margin-bottom:22px}
     <div class="eyebrow">SHOT 03 &middot; SELECTED WORK</div>
     <h2>Projects that shipped.</h2>
     <div class="proj-grid">
-      <a class="proj" href="#" tabindex="0">
-        <span class="tag">AI &middot; HACKATHON</span>
-        <h3>SAWTAK</h3>
-        <p>A Darija voice assistant built for the RamadanIA hackathon: speech in Moroccan Arabic, answers that actually help.</p>
-        <div class="stack">Python &middot; STT/TTS &middot; LLM</div>
-      </a>
-      <a class="proj" href="#" tabindex="0">
-        <span class="tag">FULL-STACK &middot; SAAS</span>
-        <h3>FreelancerHub</h3>
-        <p>A marketplace platform with AI-assisted matching between clients and freelancers.</p>
-        <div class="stack">Next.js &middot; PostgreSQL &middot; LangChain</div>
-      </a>
-      <a class="proj" href="#" tabindex="0">
-        <span class="tag">AI &middot; IOT</span>
-        <h3>AquaSmart</h3>
-        <p>ML-driven irrigation dashboard for the Souss-Massa region: sensors in, water savings out.</p>
-        <div class="stack">FastAPI &middot; scikit-learn</div>
-      </a>
-      <a class="proj" href="#" tabindex="0">
-        <span class="tag">GAMES &middot; LIVE OPS</span>
-        <h3>Roblox Titles</h3>
-        <p>Simulators, survival and racing games with gacha, ranked ELO and battle-pass systems built for retention.</p>
-        <div class="stack">Luau &middot; DataStores</div>
-      </a>
+
+      <article class="proj" tabindex="0" role="link"
+               data-href="https://ecom-ia-ashy.vercel.app/" aria-label="Ecom IA — open the live site">
+        <div class="proj-head">
+          <span class="tag">AI &middot; E-COMMERCE</span>
+          <span class="status live">LIVE</span>
+        </div>
+        <h3>Ecom IA</h3>
+        <p>A full-stack storefront with an AI shopping assistant that recommends, compares and answers in plain conversation.</p>
+        <div class="stack">Next.js 15 &middot; TypeScript &middot; Supabase</div>
+        <div class="proj-links">
+          <a class="plink go" href="https://ecom-ia-ashy.vercel.app/" target="_blank" rel="noopener">LIVE &rarr;</a>
+          <a class="plink" href="https://github.com/MohamedLouhabi/Ecom_IA" target="_blank" rel="noopener">GITHUB &rarr;</a>
+        </div>
+      </article>
+
+      <article class="proj" tabindex="0" role="link"
+               data-href="https://trackly-gules.vercel.app/" aria-label="Trackly — open the live site">
+        <div class="proj-head">
+          <span class="tag">SAAS &middot; MULTI-TENANT</span>
+          <span class="status live">LIVE</span>
+        </div>
+        <h3>Trackly</h3>
+        <p>Project tracking for teams: a fast kanban board, weekly analytics computed in SQL views, plans and members per workspace.</p>
+        <div class="stack">Next.js &middot; Supabase RLS &middot; Recharts</div>
+        <div class="proj-links">
+          <a class="plink go" href="https://trackly-gules.vercel.app/" target="_blank" rel="noopener">LIVE &rarr;</a>
+          <a class="plink" href="https://github.com/MohamedLouhabi/trackly" target="_blank" rel="noopener">GITHUB &rarr;</a>
+        </div>
+      </article>
+
+      <article class="proj" tabindex="0">
+        <div class="proj-head">
+          <span class="tag">3D &middot; PRODUCT STORY</span>
+          <span class="status">CASE STUDY</span>
+        </div>
+        <h3>HYDRA One</h3>
+        <p>An Apple-style scroll story for a smart water bottle: one GLB model, six full-viewport acts, a camera on rails.</p>
+        <div class="stack">React Three Fiber &middot; GSAP &middot; Supabase</div>
+        <div class="proj-links">
+          <a class="plink soon" href="https://github.com/MohamedLouhabi/hydra-one" target="_blank" rel="noopener">GITHUB &middot; SOON</a>
+        </div>
+      </article>
+
+      <article class="proj" tabindex="0">
+        <div class="proj-head">
+          <span class="tag">3D &middot; CONFIGURATOR</span>
+          <span class="status">CASE STUDY</span>
+        </div>
+        <h3>The Last, No.&nbsp;7</h3>
+        <p>A made-to-order sneaker builder &mdash; colors and materials per part, save the design, share it, order it.</p>
+        <div class="stack">R3F &middot; zustand &middot; Supabase</div>
+        <div class="proj-links">
+          <a class="plink soon" href="https://github.com/MohamedLouhabi/sneaker-configurator" target="_blank" rel="noopener">GITHUB &middot; SOON</a>
+        </div>
+      </article>
+
+      <article class="proj" tabindex="0">
+        <div class="proj-head">
+          <span class="tag">AI &middot; RAG</span>
+          <span class="status">CASE STUDY</span>
+        </div>
+        <h3>Support RAG</h3>
+        <p>A retrieval-augmented support agent: pgvector search over ingested docs, human handoff on low confidence, and an insights console that shows what it still can&rsquo;t answer.</p>
+        <div class="stack">Next.js 16 &middot; pgvector &middot; Edge Functions</div>
+        <div class="proj-links">
+          <a class="plink soon" href="https://github.com/MohamedLouhabi/support-rag" target="_blank" rel="noopener">GITHUB &middot; SOON</a>
+        </div>
+      </article>
+
+      <article class="proj" tabindex="0">
+        <div class="proj-head">
+          <span class="tag">REALTIME &middot; COLLAB</span>
+          <span class="status">CASE STUDY</span>
+        </div>
+        <h3>CollabBoard</h3>
+        <p>A real-time retrospective whiteboard: sticky notes, frames, dot-voting, live cursors, a phased session timer and an AI summary of the workshop.</p>
+        <div class="stack">React &middot; Supabase Realtime</div>
+        <div class="proj-links">
+          <a class="plink soon" href="https://github.com/MohamedLouhabi/collabboard" target="_blank" rel="noopener">GITHUB &middot; SOON</a>
+        </div>
+      </article>
+
+      <article class="proj" tabindex="0">
+        <div class="proj-head">
+          <span class="tag">UPWORK &middot; CLIENT WORK</span>
+          <span class="status client">DELIVERED</span>
+        </div>
+        <h3>AskSaar</h3>
+        <p>A marketing site and 3D conversational agent for an AI chatbot product &mdash; <em>Search, Assist, Act, Resolve</em>. Designed, built and delivered to the client.</p>
+        <div class="stack">Three.js &middot; Vanilla JS &middot; GSAP</div>
+        <div class="proj-note">CLIENT-OWNED &middot; SOURCE UNDER NDA</div>
+      </article>
+
     </div>
   </div>
 </section>
@@ -360,7 +456,7 @@ h2{font-size:clamp(28px,3.6vw,52px);line-height:1.08;margin-bottom:22px}
       <h2>Let&rsquo;s build something memorable.</h2>
       <a class="mail" href="mailto:mohamed.louhabi.work@gmail.com">mohamed.louhabi.work@gmail.com</a>
       <div class="socials">
-        <a href="#" target="_blank" rel="noopener">GITHUB</a>
+        <a href="https://github.com/MohamedLouhabi" target="_blank" rel="noopener">GITHUB</a>
         <a href="#" target="_blank" rel="noopener">LINKEDIN</a>
         <a href="#" target="_blank" rel="noopener">UPWORK</a>
       </div>
@@ -631,11 +727,19 @@ addEventListener('pointerdown', e => {
 });
 
 /* he cheers when you check out his work */
-document.querySelectorAll('.proj').forEach(el =>
-  el.addEventListener('click', e => {
-    if(el.getAttribute('href') === '#') e.preventDefault(); // placeholder links must not jump to top
+document.querySelectorAll('.proj').forEach(el => {
+  const open = e => {
     playOnce('victory', "That one shipped! 🚀", null, 2);
-  }));
+    // the pills are real anchors — let the browser handle those and don't open twice
+    if(e.target.closest('a')) return;
+    const url = el.dataset.href;
+    if(url) window.open(url, '_blank', 'noopener');
+  };
+  el.addEventListener('click', open);
+  el.addEventListener('keydown', e => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(e); }
+  });
+});
 
 /* track visitor activity — if they wander off, he looks around for them */
 ['scroll','pointermove','pointerdown','keydown'].forEach(ev =>
@@ -734,7 +838,7 @@ const cursor = document.getElementById('cursor');
 if(!isMobile){
   let cx=0, cy=0, tx=0, ty=0;
   addEventListener('pointermove', e=>{ tx=e.clientX; ty=e.clientY; });
-  document.querySelectorAll('a, button, .proj').forEach(el=>{
+  document.querySelectorAll('a, button, .proj[data-href]').forEach(el=>{
     el.addEventListener('pointerenter', ()=>cursor.classList.add('hot'));
     el.addEventListener('pointerleave', ()=>cursor.classList.remove('hot'));
   });
